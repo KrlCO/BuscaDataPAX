@@ -1,0 +1,20 @@
+@using MudBlazor
+<MudDialog DisableBackdropClick="true" CloseOnEscapeKey="false" Position="DialogPosition.Center">
+    <DialogContent>
+        <div class="d-flex justify-content-center align-items-center text-center" style="min-height: 40vh; min-width: 320px;">
+            <MudProgressCircular Color="Color.Info" Indeterminate="true" Class="me-3" />
+            <span>Realizando búsqueda, esto tomará un momento...</span>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <div class="d-flex justify-content-center">
+            <MudButton Color="Color.Default" Variant="Variant.Outlined" OnClick="Cancel">Cancelar</MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private MudDialogInstance MudDialog { get; set; } = default!;
+    void Cancel() => MudDialog.Cancel();
+}

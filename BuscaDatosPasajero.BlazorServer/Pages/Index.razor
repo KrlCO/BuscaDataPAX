@@ -1,0 +1,329 @@
+@page "/"
+@using BuscaDatosPasajero.BlazorServer.Services
+@using Microsoft.AspNetCore.Components.Forms
+@inject PassengerDataStore Store
+@inject ILogger<Index> Logger
+@inject IDialogService DialogService
+
+<div class="search-container" style="background: white; min-height: 100vh; padding: 20px 0;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="search-card" style="background: rgb(244, 194, 194); border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); padding: 30px; margin-bottom: 20px;">
+                    <h2 class="text-center mb-4">
+                        <i class="fas fa-search me-2"></i>
+                        Búsqueda de Datos de Pasajeros
+                    </h2>
+                    <style>
+                        .search-overlay { position: fixed; inset: 0; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background: rgba(0,0,0,0.12); z-index: 2000; display: flex; align-items: center; justify-content: center; }
+                        .search-overlay .content { background: white; border-radius: 8px; padding: 16px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); min-width: 320px; text-align: center; }
+                    </style>
+                    @if (IsSearching)
+                    {
+                        <div class="search-overlay">
+                            <div class="content">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <div class="spinner-border text-info me-2" role="status" style="width:1.25rem;height:1.25rem"></div>
+                                    <span>Realizando búsqueda, esto tomará un momento...</span>
+                                </div>
+                                <button class="btn btn-outline-secondary mt-3" @onclick="CancelSearch">Cancelar</button>
+                            </div>
+                        </div>
+                    }
+                    <EditForm EditContext="@editContext" OnValidSubmit="@Search" OnInvalidSubmit="@Invalid">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <h6 class="text-primary mb-2"><i class="fas fa-asterisk me-1"></i>Campos Obligatorios</h6>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="co_empr" class="form-label"><i class="fas fa-building me-1"></i>Empresa *</label>
+                                <InputSelect id="co_empr" name="co_empr" class="form-select" @bind-Value="Store.Filters.CO_EMPR">
+                                    <option value="">Seleccionar empresa</option>
+                                    <option value="01">PeruBus</option>
+                                    <option value="39">Expreso Sur Bus</option>
+                                </InputSelect>
+                                <ValidationMessage For="@(()=>Store.Filters.CO_EMPR)" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="co_clie" class="form-label"><i class="fas fa-user me-1"></i>Código de Cliente *</label>
+                                <InputText id="co_clie" name="co_clie" class="form-control" @bind-Value="Store.Filters.CO_CLIE" />
+                                <ValidationMessage For="@(()=>Store.Filters.CO_CLIE)" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <h6 class="text-secondary mb-2"><i class="fas fa-calendar me-1"></i>Filtros de Fecha (Opcionales)</h6>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="fe_docu_ini" class="form-label"><i class="fas fa-calendar-alt me-1"></i>Fecha Documento Inicio</label>
+                                <InputDate id="fe_docu_ini" name="fe_docu_ini" class="form-control" @bind-Value="Store.Filters.FE_DOCU_INI" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="fe_docu_fin" class="form-label"><i class="fas fa-calendar-alt me-1"></i>Fecha Documento Fin</label>
+                                <InputDate id="fe_docu_fin" name="fe_docu_fin" class="form-control" @bind-Value="Store.Filters.FE_DOCU_FIN" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="fe_viaj" class="form-label"><i class="fas fa-plane me-1"></i>Fecha de Viaje</label>
+                                <InputDate id="fe_viaj" name="fe_viaj" class="form-control" @bind-Value="Store.Filters.FE_VIAJ" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="ho_viaj" class="form-label"><i class="fas fa-clock me-1"></i>Hora de Viaje</label>
+                                <InputText id="ho_viaj" name="ho_viaj" class="form-control" @bind-Value="Store.Filters.HO_VIAJ" maxlength="6" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <h6 class="text-secondary mb-2"><i class="fas fa-route me-1"></i>Destinos y Rutas (Opcionales)</h6>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="co_rumb" class="form-label"><i class="fas fa-compass me-1"></i>Código de Rumbo</label>
+                                <InputSelect id="co_rumb" name="co_rumb" class="form-control" @bind-Value="Store.Filters.CO_RUMB">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="NOR">NOR</option>
+                                    <option value="SUR">SUR</option>
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="co_dest_orig" class="form-label"><i class="fas fa-map-marker-alt me-1"></i>Destino Origen</label>
+                                <InputText id="co_dest_orig" name="co_dest_orig" class="form-control" @bind-Value="Store.Filters.CO_DEST_ORIG" maxlength="2" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="co_dest_fina" class="form-label"><i class="fas fa-flag-checkered me-1"></i>Destino Final</label>
+                                <InputText id="co_dest_fina" name="co_dest_fina" class="form-control" @bind-Value="Store.Filters.CO_DEST_FINA" maxlength="2" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="ti_serv" class="form-label"><i class="fas fa-concierge-bell me-1"></i>Tipo de Servicio</label>
+                                <InputText id="ti_serv" name="ti_serv" class="form-control" @bind-Value="Store.Filters.TI_SERV" maxlength="1" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <h6 class="text-secondary mb-2"><i class="fas fa-users me-1"></i>Datos del Pasajero (Opcionales)</h6>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="no_clie" class="form-label"><i class="fas fa-user-tag me-1"></i>Nombre Cliente</label>
+                                <InputText id="no_clie" name="no_clie" class="form-control" @bind-Value="Store.Filters.NO_CLIE" maxlength="255" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="nu_dnis" class="form-label"><i class="fas fa-id-card me-1"></i>DNI / Pasaporte</label>
+                                <InputText id="nu_dnis" name="nu_dnis" class="form-control" @bind-Value="Store.Filters.NU_DNIS" maxlength="20" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="nu_rucs" class="form-label"><i class="fas fa-id-badge me-1"></i>RUC</label>
+                                <InputText id="nu_rucs" name="nu_rucs" class="form-control" @bind-Value="Store.Filters.NU_RUCS" maxlength="20" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="no_pasa" class="form-label"><i class="fas fa-passport me-1"></i>Nombre Pasajero</label>
+                                <InputText id="no_pasa" name="no_pasa" class="form-control" @bind-Value="Store.Filters.NO_PASA" maxlength="255" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <h6 class="text-secondary mb-2"><i class="fas fa-ticket-alt me-1"></i>Detalles del Viaje (Opcionales)</h6>
+                            </div>
+                            <div class="col-md-2">
+                                <label for="nu_secu" class="form-label"><i class="fas fa-hashtag me-1"></i>Número de Salida</label>
+                                <InputNumber id="nu_secu" name="nu_secu" class="form-control" @bind-Value="Store.Filters.NU_SECU" />
+                            </div>
+                            <div class="col-md-2">
+                                <label for="nu_asie" class="form-label"><i class="fas fa-chair me-1"></i>Número de Asiento</label>
+                                <InputNumber id="nu_asie" name="nu_asie" class="form-control" @bind-Value="Store.Filters.NU_ASIE" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="ti_meto_pago" class="form-label"><i class="fas fa-credit-card me-1"></i>Método de Pago</label>
+                                <InputSelect id="ti_meto_pago" name="ti_meto_pago" class="form-control" @bind-Value="Store.Filters.TI_METO_PAGO">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="YAP">YAP</option>
+                                    <option value="EFE">EFECTIVO</option>
+                                    <option value="TODOS">TODOS</option>
+                                </InputSelect>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12 d-flex justify-content-center gap-2">
+                                <button type="submit" class="btn btn-primary me-2" id="searchButton">
+                                    <i class="fas fa-search me-1"></i>
+                                    Buscar
+                                </button>
+                                <button type="button" id="cancelButton" class="btn btn-danger me-2" style="display: none;" @onclick="Cancel">
+                                    <i class="fas fa-times me-1"></i>
+                                    Cancelar
+                                </button>
+                                <button type="button" id="clearFieldsBtn" class="btn btn-outline-secondary" @onclick="Clear">
+                                    <i class="fas fa-eraser me-1"></i>
+                                    Limpiar
+                                </button>
+                            </div>
+                        </div>
+                        
+                    </EditForm>
+                </div>
+
+                <div id="results" class="search-card">
+                    @if (!string.IsNullOrEmpty(DebugMsg))
+                    {
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>@DebugMsg
+                        </div>
+                        @if (Store.Results.Count == 0)
+                        {
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Sin resultados para los filtros actuales
+                            </div>
+                        }
+                    }
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover results-table">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Número Doc.</th>
+                                    <th>Fecha Doc.</th>
+                                    <th>Nombre Cliente</th>
+                                    <th>Nombre Pasajero</th>
+                                    <th>Rumbo</th>
+                                    <th>Origen</th>
+                                    <th>Destino</th>
+                                    <th>Servicio</th>
+                                    <th>Asiento</th>
+                                    <th>Fecha Viaje</th>
+                                    <th>Hora Viaje</th>
+                                    <th>Método Pago</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var r in Store.Results)
+                                {
+                                    <tr>
+                                        <td>@r.NU_DOCU</td>
+                                        <td>@(r.FE_DOCU?.ToString("yyyy-MM-dd"))</td>
+                                        <td>@r.NO_CLIE</td>
+                                        <td>@r.NO_PASA</td>
+                                        <td>@r.CO_RUMB</td>
+                                        <td>@r.CO_DEST_ORIG</td>
+                                        <td>@r.CO_DEST_FINA</td>
+                                        <td>@r.TI_SERV</td>
+                                        <td>@r.NU_ASIE</td>
+                                        <td>@(r.FE_VIAJ?.ToString("yyyy-MM-dd"))</td>
+                                        <td>@r.HO_VIAJ</td>
+                                        <td>@r.TI_METO_PAGO</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div style="position:fixed; bottom:12px; right:12px; background:rgba(0,0,0,0.6); color:#fff; padding:6px 10px; border-radius:8px; font-size:12px; z-index:1000;">Krl08</div>
+    </div>
+</div>
+
+@code {
+    private EditContext editContext = default!;
+    private List<string> ButtonLogs = new();
+    protected override void OnInitialized()
+    {
+        Store.Updated += OnUpdated;
+        Store.Filters.CO_EMPR = Store.Filters.CO_EMPR ?? "01";
+        editContext = new EditContext(Store.Filters);
+    }
+    void OnUpdated() => InvokeAsync(StateHasChanged);
+    string? DebugMsg;
+    bool IsSearching;
+    async Task Search()
+    {
+        try
+        {
+            NormalizeFilters();
+            IsSearching = true;
+            await InvokeAsync(StateHasChanged);
+            await Task.Run(() => Store.RefreshOnce());
+            Logger?.LogInformation("Search executed at {Time} | Empresa={Empresa} Cliente={Cliente} Resultados={Count}", DateTime.Now, Store.Filters.CO_EMPR, Store.Filters.CO_CLIE, Store.Results.Count);
+            AddLog($"Search ejecutado {DateTime.Now:HH:mm:ss} Resultados={Store.Results.Count}");
+        }
+        catch (Exception ex)
+        {
+            Logger?.LogError(ex, "Unexpected error on search");
+            DebugMsg = "Ocurrió un error inesperado durante la búsqueda";
+        }
+        finally
+        {
+            IsSearching = false;
+        }
+    }
+    void NormalizeFilters()
+    {
+        string? N(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+        Store.Filters.CO_EMPR = string.IsNullOrWhiteSpace(Store.Filters.CO_EMPR) ? "01" : Store.Filters.CO_EMPR.Trim();
+        Store.Filters.CO_CLIE = N(Store.Filters.CO_CLIE);
+        Store.Filters.CO_RUMB = N(Store.Filters.CO_RUMB);
+        Store.Filters.CO_DEST_ORIG = N(Store.Filters.CO_DEST_ORIG);
+        Store.Filters.CO_DEST_FINA = N(Store.Filters.CO_DEST_FINA);
+        Store.Filters.NO_CLIE = N(Store.Filters.NO_CLIE);
+        Store.Filters.NU_RUCS = N(Store.Filters.NU_RUCS);
+        Store.Filters.NU_DNIS = N(Store.Filters.NU_DNIS);
+        Store.Filters.NO_PASA = N(Store.Filters.NO_PASA);
+        Store.Filters.TI_SERV = N(Store.Filters.TI_SERV);
+        Store.Filters.HO_VIAJ = N(Store.Filters.HO_VIAJ);
+        Store.Filters.TI_METO_PAGO = N(Store.Filters.TI_METO_PAGO);
+    }
+    void Invalid(EditContext context)
+    {
+        Logger?.LogWarning("Invalid submit. Empresa={Empresa} Cliente={Cliente}. ValidationMessages={Messages}", Store.Filters.CO_EMPR, Store.Filters.CO_CLIE, string.Join(" | ", context.GetValidationMessages()));
+        DebugMsg = "Formulario inválido: complete los campos obligatorios";
+        AddLog("Formulario inválido");
+    }
+    void Clear()
+    {
+        Store.Filters = new Services.Models.PassengerFilters
+        {
+            CO_EMPR = "01",
+            CO_CLIE = string.Empty,
+            FE_DOCU_INI = null,
+            FE_DOCU_FIN = null,
+            CO_RUMB = null,
+            CO_DEST_ORIG = null,
+            CO_DEST_FINA = null,
+            NU_SECU = null,
+            NO_CLIE = null,
+            NU_RUCS = null,
+            NU_DNIS = null,
+            NO_PASA = null,
+            TI_SERV = null,
+            NU_ASIE = null,
+            FE_VIAJ = null,
+            HO_VIAJ = null,
+            TI_METO_PAGO = null
+        };
+        editContext = new EditContext(Store.Filters);
+        Store.Results.Clear();
+        DebugMsg = string.Empty;
+        AddLog("Limpiar ejecutado");
+        IsSearching = false;
+        InvokeAsync(StateHasChanged);
+    }
+    void Cancel()
+    {
+        // UI-only cancel; background updates continue, but we clear visible results
+        Store.Results.Clear();
+        AddLog("Cancelar ejecutado");
+    }
+    void CancelSearch()
+    {
+        IsSearching = false;
+        DebugMsg = "Búsqueda cancelada por el usuario";
+    }
+    void AddLog(string s)
+    {
+        ButtonLogs.Insert(0, s);
+        if (ButtonLogs.Count > 10) ButtonLogs.RemoveAt(10);
+    }
+    
+}

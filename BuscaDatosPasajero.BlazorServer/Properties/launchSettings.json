@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "BuscaDatosPasajero.BlazorServer": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:52093;http://localhost:52094"
+    }
+  }
+}

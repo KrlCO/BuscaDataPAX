@@ -1,0 +1,15 @@
+@inherits LayoutComponentBase
+<MudThemeProvider />
+<MudDialogProvider />
+<style>
+  .mud-overlay {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    background-color: rgba(0,0,0,0.12);
+  }
+</style>
+<div class="container-fluid p-0">
+    <div class="content px-3">
+        @Body
+    </div>
+</div>
